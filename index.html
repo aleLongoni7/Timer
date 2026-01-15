@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Countdown Timer</title>
+
+<style>
+:root {
+    --bg-dark: linear-gradient(160deg, #0f2027, #203a43, #2c5364);
+    --bg-light: linear-gradient(160deg, #f5f7fa, #c3cfe2);
+    --text-dark: #ffffff;
+    --text-light: #111111;
+    --button-dark: rgba(255,255,255,0.15);
+    --button-light: rgba(0,0,0,0.1);
+}
+
+body {
+    margin: 0;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+    transition: background 0.3s, color 0.3s;
+    overflow: hidden;
+}
+
+body.dark { background: var(--bg-dark); color: var(--text-dark); }
+body.light { background: var(--bg-light); color: var(--text-light); }
+
+#timer {
+    font-size: 110px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    margin-bottom: 50px;
+}
+
+.buttons {
+    display: flex;
+    gap: 18px;
+}
+
+button {
+    font-size: 18px;
+    padding: 16px 22px;
+    border: none;
+    border-radius: 18px;
+    cursor: pointer;
+    min-width: 90px;
+}
+
+button:active { transform: scale(0.95); }
+
+body.dark button { color: white; }
+
+.reload.dark-btn { background: var(--button-dark); }
+.reload.light-btn { background: var(--button-light); }
+.start { background: linear-gradient(135deg, #00c853, #009624); color: white; }
+
+.controls {
+    margin-top: 25px;
+}
+
+.toggle-theme {
+    font-size: 14px;
+    padding: 8px 14px;
+    border-radius: 14px;
+    border: none;
+    cursor: pointer;
+}
+
+.signature {
+    position: fixed;
+    bottom: 8px;
+    right: 10px;
+    font-size: 10px;
+    opacity: 0.45;
+}
+
+@media (orientation: landscape) {
+    body { flex-direction: row; }
+    #timer { font-size: 160px; margin-bottom: 0; margin-right: 60px; }
+    .buttons { flex-direction: column; gap: 20px; }
+    .controls { position: fixed; top: 10px; right: 10px; }
+}
+</style>
+</head>
+
+<body class="dark">
+
+<div id="timer">00</div>
+
+<div class="buttons">
+    <button class="reload dark-btn" onclick="reloadTimer(18)">18s</button>
+    <button class="start" onclick="startStop()">Start / Stop</button>
+    <button class="reload dark-btn" onclick="reloadTimer(28)">28s</button>
+</div>
+
+<div class="controls">
+    <button class="toggle-theme" onclick="toggleTheme()">🌙 / ☀️ Tema</button>
+</div>
+
+<div class="signature">realizzato da Alessandro Longoni</div>
+
+<script>
+let time = 0;
+let running = false;
+let interval = null;
+let audioContext = null;
+
+/* AUDIO / VIBRAZIONE */
+function initAudio() {
+    if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioContext.state === "suspended") {
+        audioContext.resume();
+    }
+}
+
+function playBeep() {
+    initAudio();
+    // Oscillatore beep
+    const osc = audioContext.createOscillator();
+    const gain = audioContext.createGain();
+    osc.type = "sine";
+    osc.frequency.value = 1000;
+    gain.gain.value = 0.45;
+    osc.connect(gain);
+    gain.connect(audioContext.destination);
+    osc.start();
+    osc.stop(audioContext.currentTime + 0.45);
+
+    // Vibrazione alternativa per iOS
+    if (navigator.vibrate) {
+        navigator.vibrate([200, 100, 200]);
+    }
+}
+
+/* TIMER */
+function updateDisplay() {
+    document.getElementById("timer").textContent = time < 10 ? "0" + time : time;
+}
+
+function startStop() {
+    initAudio();
+
+    if (running) {
+        clearInterval(interval);
+        running = false;
+    } else {
+        if (time <= 0) return;
+        running = true;
+        interval = setInterval(() => {
+            if (time > 0) {
+                time--;
+                updateDisplay();
+            } else {
+                clearInterval(interval);
+                running = false;
+                playBeep();
+            }
+        }, 1000);
+    }
+}
+
+function reloadTimer(seconds) {
+    clearInterval(interval);
+    time = seconds;
+    running = false;
+    updateDisplay();
+}
+
+/* THEME */
+function toggleTheme() {
+    const body = document.body;
+    body.classList.toggle("dark");
+    body.classList.toggle("light");
+    document.querySelectorAll(".reload").forEach(btn => {
+        btn.classList.toggle("dark-btn");
+        btn.classList.toggle("light-btn");
+    });
+}
+
+updateDisplay();
+</script>
+
+</body>
+</html>
