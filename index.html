@@ -49,27 +49,42 @@ button {
     border-radius: 18px;
     cursor: pointer;
     min-width: 90px;
-    transition: background 0.3s, transform 0.1s;
+    transition: transform 0.1s, box-shadow 0.3s;
 }
 
 button:active { transform: scale(0.95); }
 
-body.dark button { color: white; }
-
+/* Pulsanti reload */
 .reload.dark-btn { background: var(--button-dark); }
 .reload.light-btn { background: var(--button-light); }
 
 /* START / STOP */
-.start.on {
+.start-btn {
     background: linear-gradient(135deg, #00c853, #009624);
     color: white;
 }
-
-.start.off {
+.stop-btn {
     background: linear-gradient(135deg, #ff5252, #d50000);
     color: white;
 }
 
+/* Effetto selezione globale tema scuro */
+body.dark .start-btn.selected {
+    box-shadow: 0 0 25px 6px rgba(0,200,83,0.7);
+}
+body.dark .stop-btn.selected {
+    box-shadow: 0 0 25px 6px rgba(255,82,82,0.7);
+}
+
+/* Effetto selezione globale tema chiaro */
+body.light .start-btn.selected {
+    box-shadow: 0 0 25px 6px rgba(0,150,0,0.7);
+}
+body.light .stop-btn.selected {
+    box-shadow: 0 0 25px 6px rgba(200,0,0,0.7);
+}
+
+/* CONTROLS */
 .controls {
     margin-top: 25px;
 }
@@ -104,9 +119,10 @@ body.dark button { color: white; }
 <div id="timer">00</div>
 
 <div class="buttons">
-    <button class="reload dark-btn" onclick="reloadTimer(18)">18s</button>
-    <button class="start off" id="startBtn" onclick="startStop()">STOP</button>
-    <button class="reload dark-btn" onclick="reloadTimer(28)">28s</button>
+    <button class="reload dark-btn" onclick="setTime(18)">18s</button>
+    <button class="start-btn selected" id="startBtn" onclick="startTimer()">START</button>
+    <button class="stop-btn" id="stopBtn" onclick="stopTimer()">STOP</button>
+    <button class="reload dark-btn" onclick="setTime(28)">28s</button>
 </div>
 
 <div class="controls">
@@ -155,67 +171,44 @@ function updateDisplay() {
 }
 
 /* START / STOP */
-function startStop() {
-    initAudio();
-    const btn = document.getElementById("startBtn");
+function startTimer() {
+    if (time <= 0) return;
 
-    if (running) {
-        clearInterval(interval);
-        running = false;
+    clearInterval(interval);
+    running = true;
 
-        btn.classList.remove("on");
-        btn.classList.add("off");
-        btn.textContent = "STOP";
-    } else {
-        if (time <= 0) return;
+    document.getElementById("startBtn").classList.add("selected");
+    document.getElementById("stopBtn").classList.remove("selected");
 
-        running = true;
-
-        btn.classList.remove("off");
-        btn.classList.add("on");
-        btn.textContent = "START";
-
-        interval = setInterval(() => {
-            if (time > 0) {
-                time--;
-                updateDisplay();
-            } else {
-                clearInterval(interval);
-                running = false;
-
-                btn.classList.remove("on");
-                btn.classList.add("off");
-                btn.textContent = "STOP";
-
-                playBeep();
-            }
-        }, 1000);
-    }
+    interval = setInterval(() => {
+        if (time > 0) {
+            time--;
+            updateDisplay();
+        } else {
+            clearInterval(interval);
+            running = false;
+            playBeep();
+            document.getElementById("startBtn").classList.remove("selected");
+        }
+    }, 1000);
 }
 
-/* SELEZIONE TEMPO */
-function reloadTimer(seconds) {
+function stopTimer() {
     clearInterval(interval);
+    running = false;
+
+    document.getElementById("stopBtn").classList.add("selected");
+    document.getElementById("startBtn").classList.remove("selected");
+}
+
+/* IMPOSTA TEMPO */
+function setTime(seconds) {
     time = seconds;
     updateDisplay();
 
-    if (running) {
-        interval = setInterval(() => {
-            if (time > 0) {
-                time--;
-                updateDisplay();
-            } else {
-                clearInterval(interval);
-                running = false;
-
-                const btn = document.getElementById("startBtn");
-                btn.classList.remove("on");
-                btn.classList.add("off");
-                btn.textContent = "STOP";
-
-                playBeep();
-            }
-        }, 1000);
+    // se START è selezionato, parte subito
+    if (document.getElementById("startBtn").classList.contains("selected")) {
+        startTimer();
     }
 }
 
