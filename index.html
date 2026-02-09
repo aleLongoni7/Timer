@@ -49,6 +49,7 @@ button {
     border-radius: 18px;
     cursor: pointer;
     min-width: 90px;
+    transition: background 0.3s, transform 0.1s;
 }
 
 button:active { transform: scale(0.95); }
@@ -57,7 +58,17 @@ body.dark button { color: white; }
 
 .reload.dark-btn { background: var(--button-dark); }
 .reload.light-btn { background: var(--button-light); }
-.start { background: linear-gradient(135deg, #00c853, #009624); color: white; }
+
+/* START / STOP */
+.start.on {
+    background: linear-gradient(135deg, #00c853, #009624);
+    color: white;
+}
+
+.start.off {
+    background: linear-gradient(135deg, #ff5252, #d50000);
+    color: white;
+}
 
 .controls {
     margin-top: 25px;
@@ -94,7 +105,7 @@ body.dark button { color: white; }
 
 <div class="buttons">
     <button class="reload dark-btn" onclick="reloadTimer(18)">18s</button>
-    <button class="start" onclick="startStop()">Start / Stop</button>
+    <button class="start off" id="startBtn" onclick="startStop()">STOP</button>
     <button class="reload dark-btn" onclick="reloadTimer(28)">28s</button>
 </div>
 
@@ -122,7 +133,6 @@ function initAudio() {
 
 function playBeep() {
     initAudio();
-    // Oscillatore beep
     const osc = audioContext.createOscillator();
     const gain = audioContext.createGain();
     osc.type = "sine";
@@ -133,26 +143,38 @@ function playBeep() {
     osc.start();
     osc.stop(audioContext.currentTime + 0.45);
 
-    // Vibrazione alternativa per iOS
     if (navigator.vibrate) {
         navigator.vibrate([200, 100, 200]);
     }
 }
 
-/* TIMER */
+/* DISPLAY */
 function updateDisplay() {
-    document.getElementById("timer").textContent = time < 10 ? "0" + time : time;
+    document.getElementById("timer").textContent =
+        time < 10 ? "0" + time : time;
 }
 
+/* START / STOP */
 function startStop() {
     initAudio();
+    const btn = document.getElementById("startBtn");
 
     if (running) {
         clearInterval(interval);
         running = false;
+
+        btn.classList.remove("on");
+        btn.classList.add("off");
+        btn.textContent = "STOP";
     } else {
         if (time <= 0) return;
+
         running = true;
+
+        btn.classList.remove("off");
+        btn.classList.add("on");
+        btn.textContent = "START";
+
         interval = setInterval(() => {
             if (time > 0) {
                 time--;
@@ -160,24 +182,49 @@ function startStop() {
             } else {
                 clearInterval(interval);
                 running = false;
+
+                btn.classList.remove("on");
+                btn.classList.add("off");
+                btn.textContent = "STOP";
+
                 playBeep();
             }
         }, 1000);
     }
 }
 
+/* SELEZIONE TEMPO */
 function reloadTimer(seconds) {
     clearInterval(interval);
     time = seconds;
-    running = false;
     updateDisplay();
+
+    if (running) {
+        interval = setInterval(() => {
+            if (time > 0) {
+                time--;
+                updateDisplay();
+            } else {
+                clearInterval(interval);
+                running = false;
+
+                const btn = document.getElementById("startBtn");
+                btn.classList.remove("on");
+                btn.classList.add("off");
+                btn.textContent = "STOP";
+
+                playBeep();
+            }
+        }, 1000);
+    }
 }
 
-/* THEME */
+/* TEMA */
 function toggleTheme() {
     const body = document.body;
     body.classList.toggle("dark");
     body.classList.toggle("light");
+
     document.querySelectorAll(".reload").forEach(btn => {
         btn.classList.toggle("dark-btn");
         btn.classList.toggle("light-btn");
@@ -189,3 +236,4 @@ updateDisplay();
 
 </body>
 </html>
+
